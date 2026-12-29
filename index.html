@@ -1,12 +1,251 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Legend of Arman</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
+<title>The Legend of Arman</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#15191e;color:white;font-family:Arial}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+#title{text-align:center;padding:15px;font-size:21px;font-weight:bold;text-shadow:0 2px 8px black}
+#health{position:absolute;top:58px;left:15px;width:150px;height:14px;border:2px solid white;border-radius:10px;background:#333;overflow:hidden}
+#hp{width:100%;height:100%;background:#c42d32}
+#controls{position:absolute;bottom:25px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end}
+#joy{width:110px;height:110px;border:2px solid #ffffff99;background:#ffffff25;border-radius:50%;pointer-events:auto;touch-action:none;position:relative}
+#knob{position:absolute;width:42px;height:42px;left:32px;top:32px;background:#ddd;border-radius:50%}
+.buttons{display:flex;gap:12px;pointer-events:auto}
+button{width:68px;height:68px;border-radius:50%;background:#333;color:white;border:2px solid white;font-weight:bold;touch-action:none}
+#attack{background:#a51e28}
+#defend{background:#414e61}
+#hint{position:absolute;top:85px;width:100%;text-align:center;font-size:11px;color:#ddd}
+</style>
 </head>
 <body>
-  <h1>The Legend of Arman</h1>
-  <p>The Knight's journey begins...</p>
+<div id="ui">
+<div id="title">THE LEGEND OF ARMAN</div>
+<div id="health"><div id="hp"></div></div>
+<div id="hint">THE KNIGHT'S JOURNEY BEGINS</div>
+<div id="controls">
+<div id="joy"><div id="knob"></div></div>
+<div class="buttons">
+<button id="defend">DEFEND</button>
+<button id="attack">ATTACK</button>
+</div>
+</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x89949b);
+scene.fog=new THREE.Fog(0x89949b,20,75);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8d7e8,0x44352a,2));
+const sun=new THREE.DirectionalLight(0xffe0b0,3);
+sun.position.set(-8,15,7);
+scene.add(sun);
+
+function material(color,metal=0){
+return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:.48});
+}
+const iron=material(0x65717c,.8);
+const dark=material(0x252c34,.7);
+const silver=material(0xcbd6e0,.95);
+const red=material(0x951c2b);
+const gold=material(0xa98240,.7);
+const brown=material(0x493729);
+
+function add(parent,geo,mat,x,y,z){
+const m=new THREE.Mesh(geo,mat);
+m.position.set(x,y,z);
+parent.add(m);
+return m;
+}
+
+// زمین و محیط
+add(scene,new THREE.PlaneGeometry(200,200),material(0x555d4d),0,-.15,0).rotation.x=-Math.PI/2;
+
+for(let i=-7;i<8;i++){
+for(let j=-7;j<8;j++){
+add(scene,new THREE.BoxGeometry(1.7,.12,1.7),material(0x66635e),i*1.8,-.04,j*1.8);
+}
+}
+
+// قلعه
+function tower(x,z){
+add(scene,new THREE.CylinderGeometry(2,2.2,8,8),material(0x777d82),x,4,z);
+add(scene,new THREE.ConeGeometry(2.5,3,8),dark,x,9.5,z);
+}
+tower(-12,-19);
+tower(12,-19);
+add(scene,new THREE.BoxGeometry(26,7,2),material(0x686f75),0,3.5,-19);
+
+// درختان
+for(let i=0;i<30;i++){
+const x=(Math.random()-.5)*65;
+const z=-10-Math.random()*48;
+if(Math.abs(x)<5&&z>-30)continue;
+add(scene,new THREE.CylinderGeometry(.25,.4,2,6),brown,x,1,z);
+add(scene,new THREE.ConeGeometry(2,5,7),material(0x263e30),x,4,z);
+}
+
+// آرمان
+const arman=new THREE.Group();
+scene.add(arman);
+const body=new THREE.Group();
+arman.add(body);
+
+// پاها
+for(const s of [-1,1]){
+add(body,new THREE.CylinderGeometry(.28,.34,.95,8),iron,s*.32,.75,0);
+add(body,new THREE.BoxGeometry(.48,.25,.8),dark,s*.32,.25,.12);
+add(body,new THREE.SphereGeometry(.34,8,8),silver,s*.32,.32,-.12);
+}
+
+// زره بدن
+add(body,new THREE.CylinderGeometry(.58,.68,1.25,8),iron,0,1.85,0);
+add(body,new THREE.BoxGeometry(.75,.16,.12),dark,0,2.15,.55);
+add(body,new THREE.SphereGeometry(.17,12,12),gold,0,1.85,.61);
+
+// شانه و دست
+for(const s of [-1,1]){
+add(body,new THREE.SphereGeometry(.4,8,8),silver,s*.72,2.35,0);
+add(body,new THREE.CylinderGeometry(.19,.23,.85,8),iron,s*.78,1.7,0);
+add(body,new THREE.SphereGeometry(.22,8,8),dark,s*.78,1.22,0);
+}
+
+// شنل
+const capeGeo=new THREE.BufferGeometry();
+const vertices=new Float32Array([
+-.55,2.65,-.3,.55,2.65,-.3,
+-.95,.1,-.6,.95,.1,-.6,
+-.65,-.1,-.6,.7,.12,-.6
+]);
+capeGeo.setAttribute('position',new THREE.BufferAttribute(vertices,3));
+capeGeo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]);
+capeGeo.computeVertexNormals();
+const cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({
+color:0x9b1824,side:THREE.DoubleSide,roughness:1
+}));
+body.add(cape);
+
+// کلاه خود
+add(body,new THREE.SphereGeometry(.48,10,8),iron,0,2.95,0);
+add(body,new THREE.CylinderGeometry(.46,.48,.12,8),dark,0,2.73,0);
+add(body,new THREE.BoxGeometry(.5,.13,.09),dark,0,2.95,.43);
+add(body,new THREE.BoxGeometry(.07,.38,.07),silver,0,2.95,.49);
+add(body,new THREE.ConeGeometry(.12,.45,5),dark,0,3.45,-.05);
+
+// شمشیر
+const arm=new THREE.Group();
+arm.position.set(.82,1.9,.05);
+body.add(arm);
+add(arm,new THREE.CylinderGeometry(.12,.15,.65,8),iron,0,-.1,0);
+const sword=new THREE.Group();
+arm.add(sword);
+const blade=add(sword,new THREE.BoxGeometry(.12,1.5,.055),silver,0,.95,.1);
+blade.rotation.z=-.1;
+add(sword,new THREE.BoxGeometry(.48,.09,.13),gold,0,.18,.1);
+add(sword,new THREE.CylinderGeometry(.07,.07,.35,8),dark,0,-.05,.1);
+
+// سپر
+add(body,new THREE.BoxGeometry(.85,1.1,.16),dark,-.85,1.8,.15);
+add(body,new THREE.BoxGeometry(.6,.75,.19),iron,-.85,1.8,.16);
+
+// دوربین
+let moveX=0,moveY=0;
+let attacking=false,blocking=false;
+const clock=new THREE.Clock();
+
+function update(){
+const dt=Math.min(clock.getDelta(),.04);
+const forward=new THREE.Vector3(Math.sin(arman.rotation.y),0,Math.cos(arman.rotation.y));
+const right=new THREE.Vector3(forward.z,0,-forward.x);
+const movement=forward.clone().multiplyScalar(-moveY).add(right.multiplyScalar(moveX));
+
+if(movement.length()>.05){
+arman.position.addScaledVector(movement.normalize(),dt*4);
+arman.rotation.y=Math.atan2(-movement.x,-movement.z);
+}
+cape.rotation.x=Math.sin(clock.elapsedTime*5)*.07;
+cape.rotation.z=Math.sin(clock.elapsedTime*3)*.06;
+sword.rotation.z=attacking?Math.sin(clock.elapsedTime*18)*.9:0;
+
+const target=new THREE.Vector3(
+arman.position.x-Math.sin(arman.rotation.y)*6,
+arman.position.y+4,
+arman.position.z-Math.cos(arman.rotation.y)*6
+);
+camera.position.lerp(target,.09);
+camera.lookAt(arman.position.x,arman.position.y+1.6,arman.position.z);
+
+renderer.render(scene,camera);
+requestAnimationFrame(update);
+}
+update();
+
+// کنترل لمسی
+const joy=document.getElementById('joy');
+const knob=document.getElementById('knob');
+
+function joystick(e){
+const r=joy.getBoundingClientRect();
+let x=e.clientX-r.left-r.width/2;
+let y=e.clientY-r.top-r.height/2;
+let length=Math.hypot(x,y);
+if(length>38){x*=38/length;y*=38/length;}
+knob.style.transform=`translate(${x}px,${y}px)`;
+moveX=x/38;
+moveY=y/38;
+}
+joy.addEventListener('pointerdown',e=>{
+joy.setPointerCapture(e.pointerId);
+joystick(e);
+});
+joy.addEventListener('pointermove',e=>{
+if(e.buttons)joystick(e);
+});
+function stop(){
+moveX=0;moveY=0;
+knob.style.transform='translate(0,0)';
+}
+joy.addEventListener('pointerup',stop);
+joy.addEventListener('pointercancel',stop);
+
+const attack=document.getElementById('attack');
+attack.addEventListener('pointerdown',()=>attacking=true);
+attack.addEventListener('pointerup',()=>attacking=false);
+attack.addEventListener('pointerleave',()=>attacking=false);
+
+const defend=document.getElementById('defend');
+defend.addEventListener('pointerdown',()=>{
+blocking=true;
+defend.style.transform='scale(.9)';
+});
+defend.addEventListener('pointerup',()=>{
+blocking=false;
+defend.style.transform='scale(1)';
+});
+defend.addEventListener('pointerleave',()=>{
+blocking=false;
+defend.style.transform='scale(1)';
+});
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
